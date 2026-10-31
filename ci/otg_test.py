@@ -136,13 +136,13 @@ dens = int(re.search(r"(\d+)", sh("wm density")).group(1)) / 160.0
 pl = re.search(r"PANEL_ADDED lp=(\d+),(\d+) size=(\d+)x(\d+)", run("adb logcat -d -s AAOTG:I", 30))
 dw = sh("dumpsys window windows"); dl = dw.splitlines()
 fr = None
-for i, ln in enumerate(dl):
-    if PKG in ln and "Window{" in ln:
-        m = re.search(r"mAttrs=\{\((\d+),(\d+)\)\((\d+)x(\d+)\)", " ".join(dl[i:i+12]))
-        f = re.search(r"\bframe=\[(\d+),(\d+)\]\[(\d+),(\d+)\]", " ".join(dl[i:i+30]))
-        if m and int(m.group(3)) == int(pl.group(3)) and f: fr = (int(f.group(1)), int(f.group(2)))
+for m in re.finditer(r"Window\{[0-9a-f]+ u0 " + re.escape(PKG) + r"\}:(.*?)(?=\n  Window #|\Z)", dw, re.S):
+    blk = m.group(1)
+    f = re.search(r"\bframe=\[(\d+),(\d+)\]\[(\d+),(\d+)\]", blk)
+    if f and "APPLICATION_OVERLAY" in blk and abs((int(f.group(3)) - int(f.group(1))) - int(pl.group(3))) < 4: fr = (int(f.group(1)), int(f.group(2)))
 info(f"frame nyata panel: {fr}")
-nodes = [{"cx": (fr[0] if fr else int(pl.group(1))) + 40, "cy": (fr[1] if fr else int(pl.group(2))) + int(17 * dens)}] if pl else []   # tengah bilah judul panel
+cands = [fr] if fr else [(int(pl.group(1)), int(pl.group(2))), (int(pl.group(1)), int(pl.group(2)) + 128)]
+nodes = [{"cx": c[0] + 40, "cy": c[1] + int(17 * dens)} for c in cands] if pl else []
 before = json.loads(sh(f"cat /data/data/{PKG}/files/web.json"))[0]
 for i, ln in enumerate(dl):
     if PKG in ln and "Window{" in ln:
@@ -151,7 +151,10 @@ info("INPUT " + " ".join(sh("dumpsys input | grep -i -B1 -A3 'aa.projek' | head 
 info("ROT " + " ".join(sh("dumpsys display | grep -i -m3 'mCurrentOrientation\\|mBaseDisplayInfo'").split())[:300])
 info("wm " + sh("wm size").strip().replace("\n", " "))
 if nodes:
-    n = nodes[0]; sh(f"input swipe {n['cx']} {n['cy']} {n['cx']-120} {n['cy']+90} 500"); time.sleep(2)
+    for n in nodes:
+        sh(f"input swipe {n['cx']} {n['cy']} {n['cx']-120} {n['cy']+90} 500"); time.sleep(2)
+        after = json.loads(sh(f"cat /data/data/{PKG}/files/web.json"))[0]
+        if abs(after["x"] - before["x"]) > 0.02 or abs(after["y"] - before["y"]) > 0.02: break
 after = json.loads(sh(f"cat /data/data/{PKG}/files/web.json"))[0]
 info("panel log: " + " | ".join(l.split("AAOTG")[-1].strip() for l in run("adb logcat -d -s AAOTG:I", 30).splitlines() if "PANEL" in l)[:600])
 info(f"geser: judul ditemukan={bool(nodes)} x {before['x']}->{after['x']:.3f} y {before['y']}->{after['y']:.3f}")
