@@ -1,0 +1,45 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build APK rilis (R8, ditandatangani)
+        run: gradle assembleRelease --stacktrace 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
+        shell: bash
+      - name: Ringkasan APK
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk AA-Mouse-Pro.apk
+          ls -l AA-Mouse-Pro.apk
+          echo "::notice title=Ukuran APK::$(stat -c %s AA-Mouse-Pro.apk) bytes"
+      - name: Tampilkan error kompilasi
+        if: failure()
+        run: |
+          E=$(grep -E "^e: |error:|FAILED|What went wrong" -A2 build.log | head -40 | sed ":a;N;\$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g")
+          echo "::error title=Build gagal::$E"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AA-Mouse-Pro-apk
+          path: AA-Mouse-Pro.apk
+      - name: Publikasikan sebagai GitHub Release (link unduh langsung)
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest AA-Mouse-Pro.apk \
+            --title "AA Mouse Pro (terbaru)" \
+            --notes "AA Mouse Pro v1.0 (commit ${GITHUB_SHA::7}). Unduh APK lalu pasang (izinkan sumber tidak dikenal). Jika Play Protect memperingatkan: ini APK pribadi bertanda tangan sendiri, bukan dari Play Store." \
+            --latest
