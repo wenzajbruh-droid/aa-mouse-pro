@@ -134,10 +134,16 @@ check("Pengatur suara terpasang di halaman", "AA_HOOK true" in wl, "")
 check("Anti path-traversal pada file lokal", "AA_TRAV 404" in wl, "")
 dens = int(re.search(r"(\d+)", sh("wm density")).group(1)) / 160.0
 pl = re.search(r"PANEL_ADDED lp=(\d+),(\d+) size=(\d+)x(\d+)", run("adb logcat -d -s AAOTG:I", 30))
-nodes = [{"cx": int(pl.group(1)) + 40, "cy": int(pl.group(2)) + int(17 * dens)}] if pl else []   # tengah bilah judul panel
+dw = sh("dumpsys window windows"); dl = dw.splitlines()
+fr = None
+for i, ln in enumerate(dl):
+    if PKG in ln and "Window{" in ln:
+        m = re.search(r"mAttrs=\{\((\d+),(\d+)\)\((\d+)x(\d+)\)", " ".join(dl[i:i+12]))
+        f = re.search(r"\bframe=\[(\d+),(\d+)\]\[(\d+),(\d+)\]", " ".join(dl[i:i+30]))
+        if m and int(m.group(3)) == int(pl.group(3)) and f: fr = (int(f.group(1)), int(f.group(2)))
+info(f"frame nyata panel: {fr}")
+nodes = [{"cx": (fr[0] if fr else int(pl.group(1))) + 40, "cy": (fr[1] if fr else int(pl.group(2))) + int(17 * dens)}] if pl else []   # tengah bilah judul panel
 before = json.loads(sh(f"cat /data/data/{PKG}/files/web.json"))[0]
-dw = sh("dumpsys window windows")
-dl = dw.splitlines()
 for i, ln in enumerate(dl):
     if PKG in ln and "Window{" in ln:
         info("WIN " + " ## ".join(x.strip() for x in dl[i:i+22] if any(k in x for k in ("ty=", "fl=", "mFrame", "Frames", "touchable", "mAttrs", "isOnScreen", "mViewVisibility")))[:700])
