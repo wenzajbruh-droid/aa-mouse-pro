@@ -11,3 +11,4 @@ Pustaka open source yang dipakai:
 | [sun-security-android](https://github.com/MuntashirAkon/sun-security-android) | pembuatan sertifikat ADB | GPL-2.0 + Classpath Exception |
 | [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (LSPosed) | akses API sistem tersembunyi | Apache-2.0 |
 | AndroidX Annotation | anotasi | Apache-2.0 |
+| [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) (RikkaApps) | aktivasi lewat Shizuku | Apache-2.0 |

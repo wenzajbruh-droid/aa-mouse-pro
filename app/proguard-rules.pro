@@ -4,3 +4,5 @@
 -keep class aa.projek.mp.max.Injector { *; }
 -keep class aa.projek.mp.max.AdbConnectionManager { *; }
 -dontwarn **
+-keep class rikka.shizuku.** { *; }
+-keep class aa.projek.mp.max.ShizukuHub { *; }

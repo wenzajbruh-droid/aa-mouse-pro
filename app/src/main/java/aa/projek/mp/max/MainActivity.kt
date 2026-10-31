@@ -100,6 +100,14 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
 
+        val z = card("1. Aktivasi: Shizuku")
+        note(z, "Pasang & jalankan aplikasi Shizuku (via Debug nirkabel atau root) lebih dulu. Lalu beri izin dan mulai server di sini. Tidak perlu pairing ulang di aplikasi ini.")
+        btn(z, "Beri izin Shizuku") {
+            if (!ShizukuHub.running()) post("Shizuku belum berjalan. Buka aplikasi Shizuku dan mulai dulu.")
+            else ShizukuHub.requestPermission { ok -> post(if (ok) "Izin Shizuku diberikan" else "Izin Shizuku ditolak") }
+        }
+        btn(z, "Mulai server lewat Shizuku", true) { AdbHub.startServerShizuku(this) { _, m -> post(m) } }
+
         val n = card("1. Aktivasi: Pairing lewat notifikasi (disarankan)")
         note(n, "Hubungkan HP ke Wi-Fi. Tekan tombol di bawah, lalu buka Opsi pengembang > Debug nirkabel > Pasangkan perangkat dengan kode pairing. Tarik notifikasi AA Mouse Pro, ketuk 'Isi kode', ketik 6 digit kode. Selesai: ADB tersambung dan server siap otomatis.")
         btn(n, "Mulai pairing lewat notifikasi", true) {
@@ -227,6 +235,7 @@ class MainActivity : Activity() {
         fun mark(ok: Boolean) = if (ok) "✔" else "✖"
         status.text = "${mark(ov)} Izin tampil di atas aplikasi lain\n" +
             "${mark(AdbHub.isLive(this))} ADB tersambung\n" +
+            "${mark(ShizukuHub.granted())} Shizuku siap (berjalan + izin)\n" +
             "${mark(AdbHub.serverReady)} Server injeksi sentuhan\n" +
             "${mark(CaptureService.running)} Pemetaan aktif\n\n" + AdbHub.message
         val kb = ArrayList<String>(); val ms = ArrayList<String>()

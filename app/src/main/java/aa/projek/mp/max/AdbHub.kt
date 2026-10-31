@@ -69,33 +69,51 @@ object AdbHub {
             stopServerInternal()
             val apk = ctx.applicationInfo.sourceDir
             val stream = m.openStream("shell:CLASSPATH=$apk exec app_process /system/bin aa.projek.mp.max.Injector")
-            out = stream.openOutputStream()
-            val ins = stream.openInputStream()
-            serverReady = false
-            Thread({
-                try {
-                    ins.bufferedReader().forEachLine { l ->
-                        Log.i(TAG, "SERVER $l")
-                        if (l.startsWith("READY")) { serverReady = true; Log.i(TAG, "SERVER READY") }
-                    }
-                } catch (_: Throwable) {}
-                serverReady = false
-            }, "adb-server-read").start()
-            val w = Thread({
-                try {
-                    while (true) {
-                        val l = queue.take()
-                        val o = out ?: break
-                        o.write((l + "\n").toByteArray()); o.flush()
-                    }
-                } catch (_: Throwable) {}
-            }, "adb-server-write")
-            w.start(); writer = w
-            var waited = 0
-            while (!serverReady && waited < 8000) { Thread.sleep(100); waited += 100 }
-            if (!serverReady) throw RuntimeException("Server injeksi tidak merespons. Coba sambungkan ulang.")
-            "Server injeksi siap"
+            attach(stream.openOutputStream(), stream.openInputStream())
         }
+
+    /** Menjalankan Injector lewat Shizuku (user shell atau root, sesuai cara Shizuku dijalankan). */
+    fun startServerShizuku(ctx: Context, cb: (Boolean, String) -> Unit) =
+        async("shizuku", cb) {
+            if (!ShizukuHub.running()) throw RuntimeException("Shizuku belum berjalan. Buka aplikasi Shizuku dan mulai dulu.")
+            if (!ShizukuHub.granted()) throw RuntimeException("Izin Shizuku belum diberikan. Ketuk 'Beri izin Shizuku'.")
+            stopServerInternal()
+            val apk = ctx.applicationInfo.sourceDir
+            val proc = ShizukuHub.exec(arrayOf("sh", "-c", "CLASSPATH=$apk exec app_process /system/bin aa.projek.mp.max.Injector"))
+            Thread({ try { proc.errorStream.bufferedReader().forEachLine { Log.i(TAG, "SERVER-ERR $it") } } catch (_: Throwable) {} }, "shizuku-err").start()
+            shizukuProc = proc
+            attach(proc.outputStream, proc.inputStream)
+        }
+
+    @Volatile private var shizukuProc: Process? = null
+
+    private fun attach(o: OutputStream, ins: java.io.InputStream): String {
+        out = o
+        serverReady = false
+        Thread({
+            try {
+                ins.bufferedReader().forEachLine { l ->
+                    Log.i(TAG, "SERVER $l")
+                    if (l.startsWith("READY")) { serverReady = true; Log.i(TAG, "SERVER READY") }
+                }
+            } catch (_: Throwable) {}
+            serverReady = false
+        }, "adb-server-read").start()
+        val w = Thread({
+            try {
+                while (true) {
+                    val l = queue.take()
+                    val x = out ?: break
+                    x.write((l + "\n").toByteArray()); x.flush()
+                }
+            } catch (_: Throwable) {}
+        }, "adb-server-write")
+        w.start(); writer = w
+        var waited = 0
+        while (!serverReady && waited < 8000) { Thread.sleep(100); waited += 100 }
+        if (!serverReady) throw RuntimeException("Server injeksi tidak merespons. Coba sambungkan ulang.")
+        return "Server injeksi siap"
+    }
 
     private fun stopServerInternal() {
         // Kirim "q" langsung ke server lama (bukan lewat antrean, agar tidak terbawa ke server baru).
@@ -104,6 +122,8 @@ object AdbHub {
         writer?.interrupt(); writer = null
         try { out?.close() } catch (_: Throwable) {}
         out = null; serverReady = false
+        try { shizukuProc?.destroy() } catch (_: Throwable) {}
+        shizukuProc = null
     }
 
     fun stopServer() = stopServerInternal()
