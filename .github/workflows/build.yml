@@ -68,7 +68,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release delete aa-browser --cleanup-tag -y || true
-          gh release create aa-browser AA-Browser.apk --latest=false \
-            --title "AA Browser (terbaru)" \
+          gh release delete ey.santai.brodi.ambalador --cleanup-tag -y || true
+          gh release create ey.santai.brodi.ambalador AA-Browser.apk --latest=false \
+            --title "ey.santai.brodi.ambalador" \
             --notes "Browser ala Chrome (tab, bilah alamat, bookmark, riwayat, mode desktop) yang bisa jadi jendela overlay melayang (geser, ubah ukuran, transparansi, gelembung). Lulus tes emulator otomatis. Pasang APK, izinkan sumber tidak dikenal; jika Play Protect memperingatkan pilih Install anyway."
