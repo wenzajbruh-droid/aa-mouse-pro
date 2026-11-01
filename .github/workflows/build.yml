@@ -1,0 +1,74 @@
+name: Build & Test AA Browser
+on:
+  push:
+    branches: [browser]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build APK rilis
+        run: gradle assembleRelease --stacktrace 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
+        shell: bash
+      - name: Tampilkan error kompilasi
+        if: failure()
+        run: |
+          E=$(grep -E "^e: |error:|FAILED|What went wrong" -A2 build.log | head -40 | sed ":a;N;\$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g")
+          echo "::error title=Build gagal::$E"
+      - name: Simpan APK
+        run: cp app/build/outputs/apk/release/app-release.apk AA-Browser.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AA-Browser-apk
+          path: AA-Browser.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Server situs uji
+        run: |
+          mkdir -p ci/site
+          nohup python3 -m http.server 8080 --directory ci/site > /dev/null 2>&1 &
+      - name: Jalankan tes emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 ci/browser_test.py > emu_out.txt 2>&1
+      - name: Laporkan hasil tes (anotasi)
+        if: always()
+        run: python3 ci/report.py
+      - name: Gagalkan jika ada pemeriksaan gagal
+        run: grep -q " 0 gagal" emu_out.txt
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AA-Browser-apk
+      - name: Publikasikan rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete aa-browser --cleanup-tag -y || true
+          gh release create aa-browser AA-Browser.apk --latest=false \
+            --title "AA Browser (terbaru)" \
+            --notes "Browser ala Chrome (tab, bilah alamat, bookmark, riwayat, mode desktop) yang bisa jadi jendela overlay melayang (geser, ubah ukuran, transparansi, gelembung). Lulus tes emulator otomatis. Pasang APK, izinkan sumber tidak dikenal; jika Play Protect memperingatkan pilih Install anyway."
