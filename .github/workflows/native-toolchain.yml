@@ -28,3 +28,26 @@ jobs:
           test -x "${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang"
           rustup target list --installed | grep -q aarch64-linux-android
           echo "Toolchain Android siap"
+
+  horizon-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: GoyDevv/Horizon-Android
+          path: horizon-android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28c
+          local-cache: true
+      - uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          targets: aarch64-linux-android
+      - name: Cek kompilasi Horizon untuk Android
+        working-directory: horizon-android
+        run: python3 tools/android_build.py --abi arm64-v8a --check
