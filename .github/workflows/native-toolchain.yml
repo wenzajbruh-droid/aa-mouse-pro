@@ -15,14 +15,16 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Pasang Android NDK
-        run: |
-          echo "y" | sdkmanager --install "ndk;28.2.13676358" > /dev/null
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28c
+          local-cache: true
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
       - name: Verifikasi NDK dan target Rust
         run: |
-          test -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang"
+          test -x "${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang"
           rustup target list --installed | grep -q aarch64-linux-android
           echo "Toolchain Android siap"
