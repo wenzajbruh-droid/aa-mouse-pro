@@ -71,16 +71,18 @@ class Profile(
             return p
         }
 
-        private fun file(ctx: Context) = File(ctx.filesDir, "profile.json")
+        /** id = nama paket game; kosong = profil umum. Nama paket aman dipakai sebagai nama file. */
+        private fun file(ctx: Context, id: String) =
+            File(ctx.filesDir, if (id.isEmpty()) "profile.json" else "profile_" + id.replace(Regex("[^A-Za-z0-9._]"), "_") + ".json")
 
-        fun load(ctx: Context): Profile = try {
-            val f = file(ctx)
+        fun load(ctx: Context, id: String = ""): Profile = try {
+            val f = file(ctx, id)
             if (f.exists()) fromJson(JSONObject(f.readText())) else Profile()
         } catch (_: Exception) { Profile() }
 
-        fun save(ctx: Context, p: Profile) {
-            val f = file(ctx)
-            val tmp = File(f.parentFile, "profile.json.tmp")
+        fun save(ctx: Context, p: Profile, id: String = "") {
+            val f = file(ctx, id)
+            val tmp = File(f.parentFile, f.name + ".tmp")
             tmp.writeText(p.toJson().toString())
             tmp.renameTo(f)
         }

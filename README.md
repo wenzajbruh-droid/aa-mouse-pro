@@ -50,3 +50,18 @@ APK ada di `app/build/outputs/apk/debug/`. Repositori ini juga punya GitHub Acti
   layanan foreground menjaga proses tetap hidup.
 - Android 14+ dapat menampilkan notifikasi overlay lebih menonjol; ini perilaku sistem.
 - HTTP polos (tanpa S) diblokir secara default demi keamanan.
+
+## Antarmuka (rail samping, landscape)
+Aplikasi terbuka di layar utama dengan rail samping:
+- **Mulai Game**: status izin/ADB/server, daftar game (dipilih dari aplikasi terpasang), tombol **Mulai**
+  (membuka game + mengaktifkan pemetaan dengan keymap game itu), **Keymap** (editor overlay) dan **Hapus**.
+- **Aktivasi**: Shizuku, pairing lewat notifikasi, debug nirkabel manual, debugging USB.
+- **Akun Saya**: info perangkat dan lisensi.
+- **Pengaturan**: perangkat input, alat (layar uji, putuskan ADB), Web Source.
+
+**Editor keymap**: tekan *Keymap* pada sebuah game. Game terbuka dan editor tampil di atasnya. Seret penanda
+(joystick WASD, kamera, klik kiri/kanan, tombol keyboard) ke posisi yang diinginkan, pilih untuk mengubah
+ukuran joystick / sensitivitas kamera, **+ Tombol** untuk menambah tombol (lalu tekan tombol keyboard-nya),
+**Simpan**. Setiap game punya profil sendiri (`profile_<paket>.json`).
+
+Peta fitur dan sumber analisis ada di `docs/replica/` (recon.md dan features.csv).

@@ -1,0 +1,35 @@
+feature,area,priority,original,clone,notes
+Permission gate (overlay, notifications),onboarding,must,yes,no,S01-S03; web version simulates the cards
+Side rail navigation (Mulai Game / Akun Saya / Pengaturan),shell,must,yes,yes,S04
+Add game via search list,games,must,yes,yes,S05; clone uses a built-in sample list (web cannot read installed apps)
+Game tile + start panel,games,must,yes,yes,S06-S07
+Graphics tab with unsupported state,games,could,yes,no,S07
+Activation via Wireless Debugging (Start/Pairing/Instruksi),service,must,yes,yes,S08-S09; simulated in web
+Activation via Shizuku,service,should,yes,yes,S08
+Service status (connected/uptime/PID/UID/version),service,should,yes,partial,S08
+In-game overlay menu,overlay,must,yes,no,S13
+Keymap editor (add/cancel/confirm toolbar),keymap,must,yes,yes,S14
+Element picker,keymap,must,yes,partial,S15
+Joystick control + size,keymap,must,yes,yes,S16
+FPS Look (sens X/Y, acceleration),keymap,must,yes,no,S17
+Free look,keymap,should,yes,no,S15
+Typing keyboard control (+ auto type),keymap,should,yes,no,S18
+Tap control (hold/tap/repeat/double/release; interval; duration),keymap,must,yes,no,S19
+Macro control,keymap,could,yes,no,locked behind VIP in the original; clone makes it a basic recorder or skips it
+Drag to place + nudge arrows + coordinate guides,keymap,must,yes,partial,S14
+Key assignment (press key now),keymap,must,yes,yes,S17-S19
+Keymap profiles,keymap,should,yes,partial,S13
+Mouse settings,input,should,yes,no,S13
+Resolution scale (w/h/dpi/recommended),device,should,yes,no,S20; web version stores values only
+Monitoring info overlay (FPS/CPU/RAM),monitoring,should,yes,no,S21; web shows FPS only
+Input mode (compat/virtual/hybrid),settings,should,yes,no,S12
+Language setting,settings,could,yes,no,S11
+Support links,settings,could,yes,no,S11; use the clone owner's own links
+Account: device info + licence + plans,account,could,yes,partial,S10; no real payments in clone
+Credit counter,account,could,yes,no,
+Real touch injection into other apps,platform,must,yes,skip,needs native Android + Shizuku/ADB; not possible in a web page
+Overlay on top of other apps,platform,must,yes,skip,native only
+Change device resolution/DPI,platform,should,yes,skip,native only
+Read installed apps,platform,should,yes,skip,native only
+Original logo / name / art / game icons,brand,must,yes,skip,licensed; replaced by original brand
+Paid plans backend + licence check,backend,could,yes,skip,needs owner's server and payment partner

@@ -38,8 +38,14 @@ class CaptureService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        val pkg = intent?.getStringExtra("pkg") ?: ""
+        if (view != null) {
+            // Sudah berjalan: pakai keymap game yang baru dipilih.
+            engine?.releaseAll()
+            engine?.profile = Profile.load(this, pkg)
+        }
         if (view == null) {
-            val eng = Engine(this, Profile.load(this)) { screenSize() }
+            val eng = Engine(this, Profile.load(this, pkg)) { screenSize() }
             eng.onToggle = { setPaused(!paused) }
             engine = eng
             val v = CaptureView(this, eng)
