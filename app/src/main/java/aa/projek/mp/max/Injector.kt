@@ -15,6 +15,7 @@ import java.io.InputStreamReader
  * Protokol (satu baris per perintah, koordinat piksel):
  *   d <id> <x> <y>   jari id turun     m <id> <x> <y>   jari id bergerak
  *   u <id>           jari id naik      c                semua jari naik     q   keluar
+ *   r <w> <h> <dpi>  ubah resolusi    r reset          kembalikan resolusi
  */
 object Injector {
     private var im: Any? = null
@@ -48,6 +49,7 @@ object Injector {
                     "m" -> move(p[1].toInt(), p[2].toFloat(), p[3].toFloat())
                     "u" -> up(p[1].toInt())
                     "c" -> while (count > 0) up(ids[0])
+                    "r" -> resolution(p)
                     "q" -> break
                 }
             } catch (t: Throwable) {
@@ -56,6 +58,16 @@ object Injector {
         }
         while (count > 0) up(ids[0])
     }
+
+    /** r <lebar> <tinggi> <dpi> mengubah resolusi/DPI; "r reset" mengembalikan. Angka diparse ke Int, bukan string mentah. */
+    private fun resolution(p: List<String>) {
+        if (p[1] == "reset") { sh("wm", "size", "reset"); sh("wm", "density", "reset"); return }
+        val w = p[1].toInt(); val h = p[2].toInt(); val d = p[3].toInt()
+        require(w in 320..4000 && h in 320..4000 && d in 120..800) { "di luar batas" }
+        sh("wm", "size", "${w}x$h"); sh("wm", "density", d.toString())
+    }
+
+    private fun sh(vararg c: String) { Runtime.getRuntime().exec(c).waitFor() }
 
     private fun slotOf(id: Int): Int {
         for (i in 0 until count) if (ids[i] == id) return i

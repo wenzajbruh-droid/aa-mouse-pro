@@ -64,4 +64,10 @@ Aplikasi terbuka di layar utama dengan rail samping:
 ukuran joystick / sensitivitas kamera, **+ Tombol** untuk menambah tombol (lalu tekan tombol keyboard-nya),
 **Simpan**. Setiap game punya profil sendiri (`profile_<paket>.json`).
 
+Pada tombol keyboard terpilih, baris kedua bar editor mengatur **mode**: Tahan, Ketuk, Ulang (ketukan berulang),
+Dua kali; plus durasi dan interval (ms). Pada kamera: sensitivitas X/Y terpisah dan akselerasi.
+
+**Skala resolusi** (Pengaturan): lebar/tinggi/DPI dikirim ke server injeksi (`wm size`, `wm density`); tombol
+Reset mengembalikan bawaan. Fitur ini mengubah layar perangkat sungguhan, jadi dipakai dengan hati-hati.
+
 Peta fitur dan sumber analisis ada di `docs/replica/` (recon.md dan features.csv).

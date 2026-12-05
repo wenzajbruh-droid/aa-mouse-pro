@@ -20,7 +20,7 @@ Drag to place + nudge arrows + coordinate guides,keymap,must,yes,partial,S14
 Key assignment (press key now),keymap,must,yes,yes,S17-S19
 Keymap profiles,keymap,should,yes,partial,S13
 Mouse settings,input,should,yes,no,S13
-Resolution scale (w/h/dpi/recommended),device,should,yes,no,S20; web version stores values only
+Resolution scale (w/h/dpi/recommended),device,should,yes,yes,S20 (Pengaturan > Skala resolusi; lewat Injector, belum diuji di perangkat)
 Monitoring info overlay (FPS/CPU/RAM),monitoring,should,yes,no,S21; web shows FPS only
 Input mode (compat/virtual/hybrid),settings,should,yes,no,S12
 Language setting,settings,could,yes,no,S11

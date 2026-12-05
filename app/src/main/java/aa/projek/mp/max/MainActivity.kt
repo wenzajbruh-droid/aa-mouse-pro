@@ -212,6 +212,24 @@ class MainActivity : Activity() {
         btn(g, "Layar uji sentuhan") { startActivity(Intent(this, TestPadActivity::class.java)) }
         btn(g, "Putuskan ADB") { AdbHub.disconnect(this); post("Diputus") }
 
+        val rc = card("Skala resolusi (perangkat)")
+        note(rc, "Ubah resolusi/DPI layar lewat server injeksi (perlu Aktivasi). Hati-hati: nilai yang aneh bisa membuat layar sulit dipakai; tombol Reset mengembalikan bawaan. Kalau layar terlanjur rusak: adb shell wm size reset && adb shell wm density reset.")
+        val dm = resources.displayMetrics
+        val rW = field(rc, "Lebar (px)", maxOf(dm.widthPixels, dm.heightPixels).toString())
+        val rH = field(rc, "Tinggi (px)", minOf(dm.widthPixels, dm.heightPixels).toString())
+        val rD = field(rc, "DPI", dm.densityDpi.toString())
+        btn(rc, "Terapkan", true) {
+            val w = rW.text.toString().toIntOrNull(); val h = rH.text.toString().toIntOrNull(); val d = rD.text.toString().toIntOrNull()
+            when {
+                !AdbHub.serverReady -> toast("Aktifkan dulu di tab Aktivasi")
+                w == null || h == null || d == null || w !in 320..4000 || h !in 320..4000 || d !in 120..800 -> toast("Angka di luar batas (lebar/tinggi 320-4000, DPI 120-800)")
+                else -> { AdbHub.send("r $w $h $d"); toast("Dikirim. Layar bisa berkedip sebentar.") }
+            }
+        }
+        btn(rc, "Reset ke bawaan") {
+            if (AdbHub.serverReady) AdbHub.send("r reset") else toast("Aktifkan dulu di tab Aktivasi")
+        }
+
         val wc = card("Web Source (suara, bisa dipindah, offline)")
         note(wc, "Panel web melayang di atas game. Geser lewat bilah atas, ubah ukuran lewat pegangan. Bisa memuat situs (butuh internet) atau file HTML/ZIP lokal (offline, suara tetap jalan).")
         val wUrl = field(wc, "Alamat situs, mis. example.com", "", false)
