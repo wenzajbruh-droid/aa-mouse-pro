@@ -22,6 +22,7 @@ class Engine(private val ctx: Context, var profile: Profile, private val screen:
     private var ly = 0f
     private val firedBtn = HashMap<Int, Int>()      // keyCode -> id jari
     private val releaseLook = Runnable { liftLook() }
+    private val repeaters = HashMap<Int, Runnable>() // keyCode -> pengulang ketukan
 
     private fun px(p: Pt): Pair<Float, Float> { val (w, hh) = screen(); return p.x * w to p.y * hh }
     private fun send(s: String) = AdbHub.send(s)
@@ -42,15 +43,44 @@ class Engine(private val ctx: Context, var profile: Profile, private val screen:
         if (idx >= 0) {
             val b = p.buttons[idx]
             val id = 4 + idx
-            if (down && !repeat) {
-                val (x, y) = px(Pt(b.x, b.y)); send("d $id ${x.toInt()} ${y.toInt()}"); firedBtn[code] = id
-            } else if (!down) {
-                if (firedBtn.remove(code) != null) send("u $id")
+            val (fx, fy) = px(Pt(b.x, b.y))
+            val x = fx.toInt()
+            val y = fy.toInt()
+            when (b.mode) {
+                MODE_TAP -> if (down && !repeat) tap(id, x, y, b.duration, null)
+                MODE_DOUBLE -> if (down && !repeat) tap(id, x, y, b.duration) {
+                    h.postDelayed({ tap(id, x, y, b.duration, null) }, b.interval.toLong())
+                }
+                MODE_REPEAT -> if (down && !repeat) startRepeat(code, id, x, y, b) else if (!down) stopRepeat(code)
+                else -> {
+                    if (down && !repeat) { send("d $id $x $y"); firedBtn[code] = id }
+                    else if (!down) { if (firedBtn.remove(code) != null) send("u $id") }
+                }
             }
             return true
         }
         return false
     }
+
+    /** Jari turun, lalu naik setelah [dur] ms; [after] dipanggil sesudah jari naik. */
+    private fun tap(id: Int, x: Int, y: Int, dur: Int, after: (() -> Unit)?) {
+        send("d $id $x $y")
+        h.postDelayed({ send("u $id"); after?.invoke() }, dur.toLong())
+    }
+
+    private fun startRepeat(code: Int, id: Int, x: Int, y: Int, b: KeyBtn) {
+        stopRepeat(code)
+        val r = object : Runnable {
+            override fun run() {
+                tap(id, x, y, b.duration, null)
+                h.postDelayed(this, (b.duration + b.interval).toLong())
+            }
+        }
+        repeaters[code] = r
+        r.run()
+    }
+
+    private fun stopRepeat(code: Int) { repeaters.remove(code)?.let { h.removeCallbacks(it) } }
 
     private fun updateJoy() {
         val p = profile
@@ -74,8 +104,10 @@ class Engine(private val ctx: Context, var profile: Profile, private val screen:
         val (w, hh) = screen()
         val (cx, cy) = px(profile.look)
         if (!lookDown) { lx = cx; ly = cy; send("d 1 ${lx.toInt()} ${ly.toInt()}"); lookDown = true }
-        lx += dx * profile.sens
-        ly += dy * profile.sens
+        // Akselerasi: gerakan mouse yang cepat dikalikan lebih besar (0 = linear).
+        val f = 1f + profile.accel * (hypot(dx, dy) / 20f).coerceAtMost(2f)
+        lx += dx * profile.sens * f
+        ly += dy * profile.sensY * f
         // Terlalu jauh dari pusat: angkat jari, mulai lagi dari pusat (kamera tidak "habis" di tepi layar).
         if (kotlin.math.abs(lx - cx) > w * 0.28f || kotlin.math.abs(ly - cy) > hh * 0.30f) {
             send("u 1"); lx = cx; ly = cy; send("d 1 ${lx.toInt()} ${ly.toInt()}")
@@ -101,7 +133,8 @@ class Engine(private val ctx: Context, var profile: Profile, private val screen:
     override fun onScroll(v: Float) {}
 
     fun releaseAll() {
-        h.removeCallbacks(releaseLook)
+        h.removeCallbacksAndMessages(null)
+        repeaters.clear()
         pressed.clear(); joyDown = false; lookDown = false; firedBtn.clear()
         send("c")
     }

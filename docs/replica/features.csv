@@ -11,10 +11,10 @@ In-game overlay menu,overlay,must,yes,no,S13
 Keymap editor (add/cancel/confirm toolbar),keymap,must,yes,yes,S14
 Element picker,keymap,must,yes,partial,S15
 Joystick control + size,keymap,must,yes,yes,S16
-FPS Look (sens X/Y, acceleration),keymap,must,yes,no,S17
+FPS Look (sens X/Y, acceleration),keymap,must,yes,yes,S17 (editor + Engine; belum diuji di perangkat)
 Free look,keymap,should,yes,no,S15
 Typing keyboard control (+ auto type),keymap,should,yes,no,S18
-Tap control (hold/tap/repeat/double/release; interval; duration),keymap,must,yes,no,S19
+Tap control (hold/tap/repeat/double/release; interval; duration),keymap,must,yes,yes,S19 (editor + Engine; belum diuji di perangkat)
 Macro control,keymap,could,yes,no,locked behind VIP in the original; clone makes it a basic recorder or skips it
 Drag to place + nudge arrows + coordinate guides,keymap,must,yes,partial,S14
 Key assignment (press key now),keymap,must,yes,yes,S17-S19

@@ -30,7 +30,7 @@ import kotlin.math.hypot
  * tombol keyboard / ukuran / sensitivitas lewat bar atas. Koordinat disimpan relatif 0..1.
  */
 class EditorView(ctx: Context, private val prof: Profile, private val done: (Boolean) -> Unit) : FrameLayout(ctx) {
-    private class Item(val kind: Int, var x: Float, var y: Float, var key: Int = 0, var label: String = "")
+    private class Item(val kind: Int, var x: Float, var y: Float, var key: Int = 0, var label: String = "", var mode: Int = MODE_HOLD, var interval: Int = 50, var duration: Int = 30)
 
     private val items = ArrayList<Item>()
     private var sel = -1
@@ -38,6 +38,10 @@ class EditorView(ctx: Context, private val prof: Profile, private val done: (Boo
     private var listening = false
     private var joyR = prof.joyRadius
     private var sens = prof.sens
+    private var sensY = prof.sensY
+    private var accel = prof.accel
+    private var row2Kind = -9999
+    private val row2: LinearLayout
     private val acc = Color.parseColor("#1FE5A0")
     private val info: TextView
     private val canvasView: View
@@ -50,7 +54,7 @@ class EditorView(ctx: Context, private val prof: Profile, private val done: (Boo
         items.add(Item(K_LOOK, prof.look.x, prof.look.y))
         items.add(Item(K_FIRE, prof.fire.x, prof.fire.y))
         items.add(Item(K_AIM, prof.aim.x, prof.aim.y))
-        for (b in prof.buttons) items.add(Item(K_BTN, b.x, b.y, b.key, b.label))
+        for (b in prof.buttons) items.add(Item(K_BTN, b.x, b.y, b.key, b.label, b.mode, b.interval, b.duration))
 
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(2f) }
@@ -134,7 +138,13 @@ class EditorView(ctx: Context, private val prof: Profile, private val done: (Boo
         bar.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
         b("Simpan") { save(); done(true) }
         b("Batal") { done(false) }
-        addView(bar, LayoutParams(-1, -2, Gravity.TOP))
+        row2 = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; visibility = View.GONE
+            setBackgroundColor(0xCC0B0F0E.toInt()); setPadding(dp(8f).toInt(), 0, dp(8f).toInt(), dp(6f).toInt())
+        }
+        val top = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        top.addView(bar); top.addView(row2)
+        addView(top, LayoutParams(-1, -2, Gravity.TOP))
         refreshInfo()
     }
 
@@ -142,31 +152,70 @@ class EditorView(ctx: Context, private val prof: Profile, private val done: (Boo
         if (sel < 0) return
         when (items[sel].kind) {
             K_JOY -> joyR = (joyR + 0.01f * dir).coerceIn(0.03f, 0.3f)
-            K_LOOK -> sens = (sens + 0.1f * dir).coerceIn(0.2f, 6f)
+            K_LOOK -> { sens = (sens + 0.1f * dir).coerceIn(0.2f, 6f); sensY = (sensY + 0.1f * dir).coerceIn(0.2f, 6f) }
         }
         refreshInfo(); canvasView.invalidate()
     }
 
+    /** Baris kedua: pengaturan rinci untuk item terpilih (kamera atau tombol). Dibangun ulang saat pilihan/mode berubah. */
+    private fun rebuild2() {
+        val kind = if (sel < 0) -1 else items[sel].kind
+        val key = sel * 1000 + kind * 10 + (if (kind == K_BTN) items[sel].mode else 0)
+        if (key == row2Kind) return
+        row2Kind = key
+        row2.removeAllViews()
+        fun r(t: String, f: () -> Unit) = row2.addView(
+            Button(context).apply { text = t; isAllCaps = false; textSize = 11f; setOnClickListener { f() } },
+            LinearLayout.LayoutParams(-2, dp(36f).toInt()))
+        val upd = { refreshInfo(); canvasView.invalidate() }
+        if (kind == K_LOOK) {
+            r("Sens X −") { sens = (sens - 0.1f).coerceAtLeast(0.2f); upd() }
+            r("Sens X +") { sens = (sens + 0.1f).coerceAtMost(6f); upd() }
+            r("Sens Y −") { sensY = (sensY - 0.1f).coerceAtLeast(0.2f); upd() }
+            r("Sens Y +") { sensY = (sensY + 0.1f).coerceAtMost(6f); upd() }
+            r("Akselerasi −") { accel = (accel - 0.1f).coerceAtLeast(0f); upd() }
+            r("Akselerasi +") { accel = (accel + 0.1f).coerceAtMost(2f); upd() }
+        } else if (kind == K_BTN) {
+            val item = items[sel]
+            r("Mode: ${MODE_NAMES[item.mode]}") { item.mode = (item.mode + 1) % 4; upd() }
+            if (item.mode != MODE_HOLD) {
+                r("Durasi −") { item.duration = (item.duration - 10).coerceAtLeast(10); upd() }
+                r("Durasi +") { item.duration = (item.duration + 10).coerceAtMost(1000); upd() }
+            }
+            if (item.mode == MODE_REPEAT || item.mode == MODE_DOUBLE) {
+                r("Interval −") { item.interval = (item.interval - 10).coerceAtLeast(10); upd() }
+                r("Interval +") { item.interval = (item.interval + 10).coerceAtMost(1000); upd() }
+            }
+        }
+        row2.visibility = if (row2.childCount == 0) View.GONE else View.VISIBLE
+    }
+
     private fun refreshInfo() {
+        rebuild2()
         info.text = when {
             listening -> "Tekan tombol di keyboard… (Back = batal)"
             sel < 0 -> "Seret penanda untuk memindah. Ketuk untuk memilih."
             else -> when (items[sel].kind) {
                 K_JOY -> "Joystick WASD, ukuran ${(joyR * 100).toInt()}  (−/+ untuk ukuran)"
-                K_LOOK -> "Kamera, sensitivitas ${"%.1f".format(sens)}  (−/+ untuk sensitivitas)"
+                K_LOOK -> "Kamera: X ${"%.1f".format(sens)}, Y ${"%.1f".format(sensY)}, akselerasi ${"%.1f".format(accel)}"
                 K_FIRE -> "Tembak: klik kiri mouse"
                 K_AIM -> "Bidik: klik kanan mouse"
-                else -> "Tombol ${if (items[sel].key == 0) "(belum diatur)" else keyName(items[sel].key)}"
+                else -> {
+                    val it = items[sel]
+                    "Tombol ${if (it.key == 0) "(belum diatur)" else keyName(it.key)} · ${MODE_NAMES[it.mode]}" +
+                        (if (it.mode != MODE_HOLD) " · durasi ${it.duration} ms" else "") +
+                        (if (it.mode == MODE_REPEAT || it.mode == MODE_DOUBLE) " · interval ${it.interval} ms" else "")
+                }
             }
         }
     }
 
     private fun save() {
         prof.joy = Pt(items[0].x, items[0].y); prof.joyRadius = joyR
-        prof.look = Pt(items[1].x, items[1].y); prof.sens = sens
+        prof.look = Pt(items[1].x, items[1].y); prof.sens = sens; prof.sensY = sensY; prof.accel = accel
         prof.fire = Pt(items[2].x, items[2].y); prof.aim = Pt(items[3].x, items[3].y)
         prof.buttons = items.filter { it.kind == K_BTN && it.key != 0 }
-            .map { KeyBtn(it.key, it.x, it.y, if (it.label.isEmpty()) keyName(it.key) else it.label) }.toMutableList()
+            .map { KeyBtn(it.key, it.x, it.y, if (it.label.isEmpty()) keyName(it.key) else it.label, it.mode, it.interval, it.duration) }.toMutableList()
     }
 
     override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
@@ -192,6 +241,7 @@ class EditorView(ctx: Context, private val prof: Profile, private val done: (Boo
         const val K_FIRE = 2
         const val K_AIM = 3
         const val K_BTN = 4
+        private val MODE_NAMES = arrayOf("Tahan", "Ketuk", "Ulang", "Dua kali")
     }
 }
 
