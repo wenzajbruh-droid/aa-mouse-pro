@@ -104,4 +104,12 @@ class PhonePadTest {
         c.touchDown("x", 0.5f, 0.5f); c.touchMove("x", 1f, 0f); c.touchUp("x")
         assertEquals(listOf("d 0 1000 500", "m 0 2000 0", "u 0"), sent)
     }
+
+    /** Bilah Keluar/Edit melayang di tengah-atas dan menelan sentuhan; tidak boleh menutupi tombol (touchpad layar penuh dikecualikan). */
+    @Test fun noButtonUnderToolbar() {
+        for (p in Presets.all) p.elements.filter { Action.parse(it.action) != Action.Touchpad }.forEach {
+            val hit = it.x < 0.65f && it.x + it.w > 0.35f && it.y < 0.12f
+            assertTrue("${p.name}/${it.id} tertutup bilah atas", !hit)
+        }
+    }
 }

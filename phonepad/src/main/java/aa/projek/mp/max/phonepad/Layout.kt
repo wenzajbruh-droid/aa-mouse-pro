@@ -82,7 +82,7 @@ object Presets {
     val gamepad = Layout("Gamepad Xbox/PS", listOf(
         e("lt", "LT", "trig:L", .03f, .03f, .10f, .14f), e("lb", "LB", "pad:${Hid.LB}", .14f, .03f, .10f, .14f),
         e("rb", "RB", "pad:${Hid.RB}", .76f, .03f, .10f, .14f), e("rt", "RT", "trig:R", .87f, .03f, .10f, .14f),
-        e("sel", "SEL", "pad:${Hid.SELECT}", .40f, .04f, .08f, .10f), e("sta", "START", "pad:${Hid.START}", .52f, .04f, .08f, .10f),
+        e("sel", "SEL", "pad:${Hid.SELECT}", .42f, .76f, .07f, .12f), e("sta", "START", "pad:${Hid.START}", .51f, .76f, .07f, .12f),
         e("ls", "", "stick:L", .05f, .22f, .24f, .42f), e("dp", "", "dpad", .20f, .66f, .18f, .30f),
         e("rs", "", "stick:R", .60f, .62f, .22f, .36f),
         e("y", "Y", "pad:${Hid.Y}", .84f, .19f, .09f, .15f), e("x", "X", "pad:${Hid.X}", .76f, .34f, .09f, .15f),
