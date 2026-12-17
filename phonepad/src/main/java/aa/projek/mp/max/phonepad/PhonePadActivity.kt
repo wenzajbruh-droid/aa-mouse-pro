@@ -290,7 +290,11 @@ private fun El(e: Element, ctl: Controller, edit: Boolean, selected: Boolean, w:
                 val down = awaitFirstDown()
                 fun upd(p: Offset) {
                     val cw = size.width / 3f; val ch = size.height / 3f
-                    ctl.hat(Hid.hatOf(p.y < ch, p.x > 2 * cw, p.y > 2 * ch, p.x < cw))
+                    val up = p.y < ch
+                    val right = p.x > 2 * cw
+                    val down = p.y > 2 * ch
+                    val left = p.x < cw
+                    ctl.hat(Hid.hatOf(up, right, down, left))
                 }
                 lit = true; upd(down.position)
                 while (true) {
