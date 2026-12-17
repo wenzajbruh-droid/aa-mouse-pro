@@ -6,6 +6,12 @@ import android.os.Build
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        aa.projek.mp.max.phonepad.PhonePad.touchSink = { AdbHub.send(it) }
+        aa.projek.mp.max.phonepad.PhonePad.touchReady = { AdbHub.serverReady }
+    }
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         // Dibutuhkan libadb-android untuk memakai Conscrypt bawaan sistem (pairing/TLS debug nirkabel).

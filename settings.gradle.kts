@@ -3,3 +3,4 @@ dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_P
 rootProject.name = "aa.projek.mp.max"
 include(":app")
 include(":horizon")
+include(":phonepad")

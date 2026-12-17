@@ -157,6 +157,23 @@ class MainActivity : Activity() {
         btn(g, "Layar uji sentuhan") { startActivity(Intent(this, TestPadActivity::class.java)) }
         btn(g, "Putuskan ADB") { AdbHub.disconnect(this); post("Diputus") }
 
+        val pp = card("PhonePad: HP ini jadi kontroler HP lain")
+        note(pp, "Bluetooth: HP ini tampil sebagai gamepad/keyboard/mouse asli, HP lain tidak perlu aplikasi. Sentuhan: kendalikan HP B lewat ADB nirkabel (WiFi atau USB tethering); HP B perlu aplikasi ini terpasang dan Debug nirkabel aktif. Jika sebelumnya tersambung ke 127.0.0.1, tekan 'Putuskan ADB' dulu.")
+        btn(pp, "Buka PhonePad", true) { startActivity(Intent(this, aa.projek.mp.max.phonepad.PhonePadActivity::class.java)) }
+        val hHost = field(pp, "IP HP B (mis. 192.168.43.1)", "", false)
+        val hPairPort = field(pp, "Port pairing HP B")
+        val hCode = field(pp, "Kode pairing 6 digit")
+        btn(pp, "Pairing ke HP B") {
+            val port = hPairPort.text.toString().toIntOrNull(); val host = hHost.text.toString().trim()
+            if (host.isEmpty() || port == null || hCode.text.length < 6) toast("Isi IP, port, dan kode 6 digit") else AdbHub.pair(this, host, port, hCode.text.toString().trim()) { _, m -> post(m) }
+        }
+        val hPort = field(pp, "Port koneksi HP B", "5555")
+        btn(pp, "Sambung ke HP B & mulai server", true) {
+            val host = hHost.text.toString().trim(); val port = hPort.text.toString().toIntOrNull()
+            if (host.isEmpty() || port == null) toast("Isi IP dan port koneksi") else
+                AdbHub.connect(this, host, port) { ok, m -> post(m); if (ok) AdbHub.startServer(this, remote = true) { _, m2 -> post(m2) } }
+        }
+
         val wc = card("3. Web Source (suara, bisa dipindah, offline)")
         note(wc, "Panel web melayang di atas game. Geser lewat bilah atas, ubah ukuran lewat pegangan biru. Bisa memuat situs (butuh internet) atau file HTML/ZIP lokal (offline, suara tetap jalan).")
         val wUrl = field(wc, "Alamat situs, mis. example.com", "", false)

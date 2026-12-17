@@ -50,3 +50,22 @@ APK ada di `app/build/outputs/apk/debug/`. Repositori ini juga punya GitHub Acti
   layanan foreground menjaga proses tetap hidup.
 - Android 14+ dapat menampilkan notifikasi overlay lebih menonjol; ini perilaku sistem.
 - HTTP polos (tanpa S) diblokir secara default demi keamanan.
+
+## PhonePad (HP sebagai kontroler HP lain)
+Modul `phonepad`. Buka dari kartu **PhonePad** di layar utama. Satu layout bisa berisi tombol gamepad,
+keyboard, dan mouse sekaligus; elemen bisa digeser/diubah ukurannya (Edit), aksinya diubah lewat
+kolom teks, dan layout bisa disalin/ditempel sebagai JSON. Preset: Gamepad, Keyboard+Mouse (FPS), Hybrid, Sentuh HP B.
+
+- **Bluetooth** (HP B tanpa aplikasi): HP ini mendaftar lewat `BluetoothHidDevice` sebagai satu perangkat HID
+  gabungan (gamepad 16 tombol + hat + 2 stik + 2 trigger, keyboard, mouse). Langkah: *Mulai Bluetooth HID*,
+  *Terlihat 2 menit*, pasangkan dari HP B, lalu sambung. Butuh Android 9+; sebagian HP memblokir profil ini.
+- **Sentuhan via ADB** (HP B perlu aplikasi ini + Debug nirkabel): tombol/stik dipetakan ke koordinat layar HP B
+  (`tap:x,y`, `stick:touch:x,y,r`) memakai ADB klien dan `Injector` yang sudah ada. Jalur kabel = USB tethering
+  (IP tethering dipakai sebagai alamat HP B). Isi ukuran layar HP B di menu PhonePad.
+
+Format aksi elemen: `pad:<bit>`, `trig:L|R`, `key:<kode HID>`, `mouse:0|1|2`, `tap:fx,fy`, `stick:L|R`,
+`stick:keys:atas,kiri,bawah,kanan`, `stick:touch:fx,fy,radius`, `dpad`, `touchpad`.
+
+Batasan: ADB lewat kabel OTG langsung (tanpa tethering) belum ada; tidak ada roda mouse di touchpad;
+trigger berupa tombol penuh/lepas (bukan analog); pengiriman Bluetooth masih di thread UI;
+WiFi UDP/mDNS dan cermin layar belum dibuat. Pemetaan tombol/trigger HID belum diuji di perangkat asli.
