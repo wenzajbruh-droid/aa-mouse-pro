@@ -16,6 +16,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
+      - name: Unit test PhonePad (deskriptor HID, layout, mapping)
+        run: gradle :phonepad:testDebugUnitTest --stacktrace
       - name: Build APK rilis (R8, ditandatangani)
         run: gradle assembleRelease --stacktrace 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
         shell: bash

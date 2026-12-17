@@ -62,12 +62,13 @@ object AdbHub {
         }
 
     /** Menjalankan Injector sebagai user shell lewat ADB. */
-    fun startServer(ctx: Context, cb: (Boolean, String) -> Unit) =
+    fun startServer(ctx: Context, remote: Boolean = false, cb: (Boolean, String) -> Unit) =
         async("server", cb) {
             val m = mgr(ctx)
             if (!m.isConnected) throw RuntimeException("Belum tersambung ke ADB.")
             stopServerInternal()
-            val apk = ctx.applicationInfo.sourceDir
+            // remote = ADB tersambung ke HP lain: jalankan dari salinan aplikasi ini yang terpasang di HP itu.
+            val apk = if (remote) "\$(pm path ${ctx.packageName} | head -1 | cut -d: -f2)" else ctx.applicationInfo.sourceDir
             val stream = m.openStream("shell:CLASSPATH=$apk exec app_process /system/bin aa.projek.mp.max.Injector")
             attach(stream.openOutputStream(), stream.openInputStream())
         }
